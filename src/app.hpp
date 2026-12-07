@@ -207,12 +207,13 @@ inline nlohmann::json ErrorBody(const std::string& code, const std::string& mess
 
 inline std::string HomePage() {
     return std::string(R"(<!DOCTYPE html>
-<html lang="ro"><head><meta charset="utf-8"><title>)") + kAppName + R"(</title></head>
+<html lang="en"><head><meta charset="utf-8"><title>)") + kAppName + R"(</title></head>
 <body>
 <h1>)" + kAppName + R"(</h1>
-<p>Autor: Oltean Cristian-Daniel 2.1</p>
-<p>Tema: 1 - Agenda de contacte</p>
-<p>Versiune: )" + kAppVersion + ", commit " + Env("APP_COMMIT", "dev") + R"(</p>
+<p>Author: Oltean Cristian-Daniel</p>
+<p>Group: 2.1</p>
+<p>Theme: 1 - Contact book</p>
+<p>Version: )" + kAppVersion + ", commit " + Env("APP_COMMIT", "dev") + R"(</p>
 </body></html>)";
 }
 

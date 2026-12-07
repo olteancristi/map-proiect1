@@ -169,3 +169,70 @@ TEST_CASE("delete contact removes it") {
     CHECK(store.DeleteContactById(1));
     CHECK_FALSE(store.GetContactById(1).has_value());
 }
+
+
+TEST_CASE("name with exactly 50 characters is accepted") {
+    CHECK(IsValidName(std::string(50, 'a')));
+}
+
+TEST_CASE("phone with nine digits is rejected") {
+    CHECK_FALSE(IsValidPhone("072233445"));
+}
+
+TEST_CASE("phone with eleven digits is rejected") {
+    CHECK_FALSE(IsValidPhone("07223344556"));
+}
+
+TEST_CASE("phone containing letters is rejected") {
+    CHECK_FALSE(IsValidPhone("072233445a"));
+}
+
+TEST_CASE("email without text before at is rejected") {
+    CHECK_FALSE(IsValidEmail("@example.com"));
+}
+
+TEST_CASE("email without dot after at is rejected") {
+    CHECK_FALSE(IsValidEmail("ana@example"));
+}
+
+TEST_CASE("all allowed categories are accepted") {
+    CHECK(IsValidCategory("family"));
+    CHECK(IsValidCategory("friends"));
+    CHECK(IsValidCategory("work"));
+    CHECK(IsValidCategory("other"));
+}
+
+
+TEST_CASE("reset removes all contacts") {
+    Store store;
+    store.AddContact("Ana Pop", "ana@example.com", "0722334455", "work");
+
+    store.Reset();
+
+    CHECK(store.GetContacts().empty());
+}
+
+TEST_CASE("contact id restarts at one after reset") {
+    Store store;
+    store.AddContact("Ana Pop", "ana@example.com", "0722334455", "work");
+
+    store.Reset();
+
+    const auto contact = store.AddContact(
+        "Mihai", "mihai@example.com", "0733445566", "friends"
+    );
+
+    CHECK(contact.id == 1);
+}
+
+TEST_CASE("deleting nonexistent contact returns false") {
+    Store store;
+
+    CHECK_FALSE(store.DeleteContactById(999));
+}
+
+TEST_CASE("empty store has no contacts") {
+    Store store;
+
+    CHECK(store.GetContacts().empty());
+}
