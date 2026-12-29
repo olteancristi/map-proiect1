@@ -4,6 +4,7 @@
 #include <chrono>
 #include <iostream>
 
+#include <stdexcept>
 #include <httplib.h>
 
 #include "app.hpp"
@@ -67,24 +68,24 @@ int main() {
             return;
         }
 
-        if (store.EmailExists(email)) {
-            response.status = 409;
-            response.set_content(
-                ErrorBody("conflict", "email already exists").dump(),
-                "application/json; charset=utf-8"
-            );
-            return;
-        }
+        const auto contact = store.AddContact(name, email, phone, category);
 
-        const Contact contact = store.AddContact(name, email, phone, category);
+if (!contact.has_value()) {
+    response.status = 409;
+    response.set_content(
+        ErrorBody("conflict", "email already exists").dump(),
+        "application/json; charset=utf-8"
+    );
+    return;
+}
 
-        nlohmann::json result = {
-            {"id", contact.id},
-            {"name", contact.name},
-            {"email", contact.email},
-            {"phone", contact.phone},
-            {"category", contact.category}
-        };
+nlohmann::json result = {
+    {"id", contact->id},
+    {"name", contact->name},
+    {"email", contact->email},
+    {"phone", contact->phone},
+    {"category", contact->category}
+};
 
         response.status = 201;
         response.set_content(
@@ -170,8 +171,19 @@ server.Get("/contacts", [&](const httplib::Request& request, httplib::Response& 
 
 
 server.Get(R"(/contacts/(\d+))", [&](const httplib::Request& request, httplib::Response& response) {
-    const int id = std::stoi(request.matches[1].str());
+   
+    int id;
 
+try {
+    id = std::stoi(request.matches[1].str());
+} catch (const std::out_of_range&) {
+    response.status = 404;
+    response.set_content(
+        ErrorBody("not_found", "contact not found").dump(),
+        "application/json; charset=utf-8"
+    );
+    return;
+}
     const auto contact = store.GetContactById(id);
 
     if (!contact.has_value()) {
@@ -200,7 +212,19 @@ server.Get(R"(/contacts/(\d+))", [&](const httplib::Request& request, httplib::R
 
 
 server.Delete(R"(/contacts/(\d+))", [&](const httplib::Request& request, httplib::Response& response) {
-    const int id = std::stoi(request.matches[1].str());
+   
+    int id;
+
+try {
+    id = std::stoi(request.matches[1].str());
+} catch (const std::out_of_range&) {
+    response.status = 404;
+    response.set_content(
+        ErrorBody("not_found", "contact not found").dump(),
+        "application/json; charset=utf-8"
+    );
+    return;
+}
 
     if (!store.DeleteContactById(id)) {
         response.status = 404;

@@ -111,11 +111,22 @@ public:
     );
 }
 
-    Contact AddContact(const std::string& name,
-                   const std::string& email,
-                   const std::string& phone,
-                   const std::string& category) {
+    std::optional<Contact> AddContact(
+    const std::string& name,
+    const std::string& email,
+    const std::string& phone,
+    const std::string& category) {
+
     std::lock_guard<std::mutex> guard(mutex_);
+
+    const std::string normalized = ToLower(email);
+
+    // Check for duplicate emails before inserting.
+    for (const auto& existing : contacts_) {
+        if (ToLower(existing.email) == normalized) {
+            return std::nullopt;
+        }
+    }
 
     Contact contact{
         next_id_++,
@@ -128,7 +139,6 @@ public:
     contacts_.push_back(contact);
     return contact;
 }
-
 
 std::vector<Contact> GetContacts() {
     std::lock_guard<std::mutex> guard(mutex_);

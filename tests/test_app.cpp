@@ -2,7 +2,8 @@
 #include <doctest/doctest.h>
 
 #include <chrono>
-
+#include <thread>
+#include <barrier>
 #include "app.hpp"
 
 using namespace map_project;
@@ -125,11 +126,13 @@ TEST_CASE("add contact assigns id and stores data") {
         "work"
     );
 
-    CHECK(contact.id == 1);
-    CHECK(contact.name == "Ana Pop");
-    CHECK(contact.email == "ana@example.com");
-    CHECK(contact.phone == "0722334455");
-    CHECK(contact.category == "work");
+    REQUIRE(contact.has_value());
+
+CHECK(contact->id == 1);
+CHECK(contact->name == "Ana Pop");
+CHECK(contact->email == "ana@example.com");
+CHECK(contact->phone == "0722334455");
+CHECK(contact->category == "work");
 }
 
 TEST_CASE("get contact by id finds existing contact") {
@@ -222,7 +225,8 @@ TEST_CASE("contact id restarts at one after reset") {
         "Mihai", "mihai@example.com", "0733445566", "friends"
     );
 
-    CHECK(contact.id == 1);
+   REQUIRE(contact.has_value());
+CHECK(contact->id == 1);
 }
 
 TEST_CASE("deleting nonexistent contact returns false") {
@@ -235,4 +239,82 @@ TEST_CASE("empty store has no contacts") {
     Store store;
 
     CHECK(store.GetContacts().empty());
+}
+
+TEST_CASE("duplicate email is rejected") {
+    Store store;
+
+    const auto first = store.AddContact(
+        "Ana", "ana@example.com", "0722334455", "work");
+
+    const auto second = store.AddContact(
+        "Maria", "ana@example.com", "0733445566", "family");
+
+    REQUIRE(first.has_value());
+    CHECK_FALSE(second.has_value());
+    CHECK(store.GetContacts().size() == 1);
+}
+
+TEST_CASE("duplicate email is rejected regardless of case") {
+    Store store;
+
+    const auto first = store.AddContact(
+        "Ana", "Ana@Example.com", "0722334455", "work");
+
+    const auto second = store.AddContact(
+        "Maria", "ANA@EXAMPLE.COM", "0733445566", "family");
+
+    REQUIRE(first.has_value());
+    CHECK_FALSE(second.has_value());
+    CHECK(store.GetContacts().size() == 1);
+}
+
+TEST_CASE("rejected duplicate does not consume an id") {
+    Store store;
+
+    const auto first = store.AddContact(
+        "Ana", "ana@example.com", "0722334455", "work");
+
+    const auto duplicate = store.AddContact(
+        "Maria", "ana@example.com", "0733445566", "family");
+
+    const auto second = store.AddContact(
+        "Mihai", "mihai@example.com", "0733445566", "friends");
+
+    REQUIRE(first.has_value());
+    CHECK_FALSE(duplicate.has_value());
+    REQUIRE(second.has_value());
+
+    CHECK(first->id == 1);
+    CHECK(second->id == 2);
+}
+
+TEST_CASE("concurrent duplicate emails are rejected") {
+    Store store;
+    std::barrier start(2);
+
+    bool first_added = false;
+    bool second_added = false;
+
+    std::thread first([&]() {
+        start.arrive_and_wait();
+
+        first_added = store.AddContact(
+            "Ana", "ana@example.com",
+            "0722334455", "work").has_value();
+    });
+
+    std::thread second([&]() {
+        start.arrive_and_wait();
+
+        second_added = store.AddContact(
+            "Maria", "ANA@EXAMPLE.COM",
+            "0733445566", "family").has_value();
+    });
+
+    first.join();
+    second.join();
+
+    CHECK(first_added != second_added);
+    CHECK(store.GetContacts().size() == 1);
 }
