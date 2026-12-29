@@ -41,11 +41,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare build metadata
+        id: metadata
+        run: |
+          echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "built_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
           build-args: |
-            COMMIT=${{ github.sha }}
-            BUILT_AT=${{ github.event.repository.updated_at }}
+            COMMIT=${{ steps.metadata.outputs.commit }}
+            BUILT_AT=${{ steps.metadata.outputs.built_at }}
